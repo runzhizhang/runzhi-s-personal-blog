@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router";
 import { useState, useEffect } from "react";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch, getToken, setToken } from "@/lib/api";
+import { apiFetch, logoutSession } from "@/lib/api";
 
 export function Header() {
   const navigate = useNavigate();
@@ -10,36 +10,31 @@ export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) {
-      setIsLoggedIn(false);
-      return;
-    }
     apiFetch<{ user: { email: string } }>("/auth/me")
       .then(() => setIsLoggedIn(true))
-      .catch(() => {
-        setToken(null);
-        setIsLoggedIn(false);
-      });
+      .catch(() => setIsLoggedIn(false));
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    setToken(null);
-    localStorage.removeItem("userEmail");
+  const handleLogout = async () => {
+    await logoutSession();
     setIsLoggedIn(false);
     toast.success("已退出登录");
     navigate("/");
   };
 
   return (
-    <header className="border-b border-neutral-200 bg-white">
-      <div className="max-w-[1400px] mx-auto px-8 py-6 flex items-center justify-between">
+    <>
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-neutral-200 bg-white">
+      <div className="max-w-[1400px] mx-auto px-8 h-[var(--site-header-height)] flex items-center justify-between">
         <Link to="/" className="text-[28px] italic font-serif">
           芝言片语
         </Link>
         <nav className="flex items-center gap-8">
           <Link to="/" className="text-[15px] text-neutral-900 hover:text-neutral-600 transition-colors">
             首页
+          </Link>
+          <Link to="/blog" className="text-[15px] text-neutral-900 hover:text-neutral-600 transition-colors">
+            博客
           </Link>
           {isLoggedIn && (
             <Link to="/create" className="text-[15px] text-neutral-900 hover:text-neutral-600 transition-colors">
@@ -65,5 +60,7 @@ export function Header() {
         </nav>
       </div>
     </header>
+    <div className="h-[var(--site-header-height)] shrink-0" aria-hidden />
+    </>
   );
 }

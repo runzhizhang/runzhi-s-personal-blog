@@ -7,19 +7,11 @@ export interface BlogPost {
   updatedAt?: string;
 }
 
-export function getToken(): string | null {
-  return localStorage.getItem("blogToken");
-}
-
-export function setToken(token: string | null) {
-  if (token) localStorage.setItem("blogToken", token);
-  else localStorage.removeItem("blogToken");
-}
-
+/**
+ * 登录态由服务端 httpOnly Cookie（blogToken）保存，需携带 cookie。
+ */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  const token = getToken();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
   if (
     init?.body &&
     !(init.body instanceof FormData) &&
@@ -27,7 +19,11 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   ) {
     headers.set("Content-Type", "application/json");
   }
-  const res = await fetch(`/api${path}`, { ...init, headers });
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    credentials: "include",
+    headers,
+  });
   if (res.status === 204) {
     return undefined as T;
   }
@@ -48,4 +44,13 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     throw new Error(msg);
   }
   return data as T;
+}
+
+/** 清除服务端登录 Cookie */
+export async function logoutSession(): Promise<void> {
+  try {
+    await apiFetch("/auth/logout", { method: "POST" });
+  } catch {
+    /* 忽略 */
+  }
 }

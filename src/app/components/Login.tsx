@@ -3,7 +3,11 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch, setToken } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import {
+  fetchLoginPublicKey,
+  encryptPasswordForLogin,
+} from "@/lib/loginCrypto";
 
 export function Login() {
   const navigate = useNavigate();
@@ -22,15 +26,12 @@ export function Login() {
 
     setSubmitting(true);
     try {
-      const data = await apiFetch<{ token: string; user: { email: string } }>(
-        "/auth/login",
-        {
-          method: "POST",
-          body: JSON.stringify({ email, password }),
-        },
-      );
-      setToken(data.token);
-      localStorage.setItem("userEmail", data.user.email);
+      const spki = await fetchLoginPublicKey();
+      const passwordCipher = await encryptPasswordForLogin(password, spki);
+      await apiFetch<{ user: { email: string } }>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, passwordCipher }),
+      });
 
       toast.success("登录成功！");
       setTimeout(() => {
@@ -75,7 +76,7 @@ export function Login() {
             {/* Email/Username */}
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-neutral-500 mb-2">
-                用户名或邮箱
+                用户名
               </label>
               <input
                 type="text"

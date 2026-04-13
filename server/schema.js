@@ -36,22 +36,38 @@ export function initSchema() {
 
   const count = db.prepare("SELECT COUNT(*) AS c FROM users").get().c;
   if (count === 0) {
-    const email = process.env.ADMIN_EMAIL || "admin@example.com";
-    const password = process.env.ADMIN_PASSWORD || "changeme";
+    const email = process.env.ADMIN_EMAIL || "zinnia";
+    const password = process.env.ADMIN_PASSWORD || "zinnia";
     const passwordHash = bcrypt.hashSync(password, 10);
-    db.prepare(
-      "INSERT INTO users (email, password_hash) VALUES (?, ?)"
-    ).run(email, passwordHash);
-    console.log(
-      `[blog] 已创建默认管理员账号: ${email}（请在生产环境修改密码并设置 ADMIN_EMAIL / ADMIN_PASSWORD）`
+    db.prepare("INSERT INTO users (email, password_hash) VALUES (?, ?)").run(
+      email,
+      passwordHash,
     );
+    console.log(
+      `[blog] 已创建默认管理员账号: ${email}（请在生产环境修改密码并设置 ADMIN_EMAIL / ADMIN_PASSWORD）`,
+    );
+  }
+
+  // 将已有管理员与 ADMIN_EMAIL / ADMIN_PASSWORD 对齐（解决旧库仍为旧账号导致无法登录）
+  const adminSyncOff =
+    process.env.ADMIN_SYNC === "false" || process.env.ADMIN_SYNC === "0";
+  if (!adminSyncOff) {
+    const row = db.prepare("SELECT id FROM users ORDER BY id LIMIT 1").get();
+    if (row) {
+      const email = process.env.ADMIN_EMAIL || "zinnia";
+      const password = process.env.ADMIN_PASSWORD || "zinnia";
+      const passwordHash = bcrypt.hashSync(password, 10);
+      db.prepare(
+        "UPDATE users SET email = ?, password_hash = ? WHERE id = ?",
+      ).run(email, passwordHash, row.id);
+    }
   }
 
   const draftRow = db.prepare("SELECT id FROM draft WHERE id = 1").get();
   if (!draftRow) {
     db.prepare(
       `INSERT INTO draft (id, title, content, featured_image, updated_at)
-       VALUES (1, '', '', NULL, datetime('now'))`
+       VALUES (1, '', '', NULL, datetime('now'))`,
     ).run();
   }
 }
