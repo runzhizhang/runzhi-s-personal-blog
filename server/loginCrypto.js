@@ -4,12 +4,23 @@ let cached = null;
 
 function ensureKeys() {
   if (!cached) {
-    const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", {
-      modulusLength: 2048,
-      publicKeyEncoding: { type: "spki", format: "pem" },
-      privateKeyEncoding: { type: "pkcs8", format: "pem" },
-    });
-    cached = { publicKeyPem: publicKey, privateKeyPem: privateKey };
+    const pem = process.env.LOGIN_RSA_PRIVATE_KEY;
+    if (pem) {
+      const privateKeyPem = pem.replace(/\\n/g, "\n");
+      const privateKey = crypto.createPrivateKey(privateKeyPem);
+      const publicKeyPem = crypto
+        .createPublicKey(privateKey)
+        .export({ type: "spki", format: "pem" })
+        .toString();
+      cached = { publicKeyPem, privateKeyPem };
+    } else {
+      const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", {
+        modulusLength: 2048,
+        publicKeyEncoding: { type: "spki", format: "pem" },
+        privateKeyEncoding: { type: "pkcs8", format: "pem" },
+      });
+      cached = { publicKeyPem: publicKey, privateKeyPem: privateKey };
+    }
   }
   return cached;
 }

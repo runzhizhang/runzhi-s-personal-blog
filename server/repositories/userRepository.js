@@ -1,13 +1,11 @@
-import { getDb } from "../database.js";
+import { sql } from "../database.js";
 
 /**
- * @returns {{ id: number, email: string, password_hash: string } | undefined}
+ * @returns {Promise<{ id: number, email: string, password_hash: string } | undefined>}
  */
-export function findUserByEmail(email) {
-  const db = getDb();
-  return db
-    .prepare(
-      "SELECT id, email, password_hash FROM users WHERE email = ?"
-    )
-    .get(String(email).trim());
+export async function findUserByEmail(email) {
+  const rows = await sql`
+    SELECT id, email, password_hash FROM users WHERE email = ${String(email).trim()}
+  `;
+  return rows[0];
 }

@@ -4,7 +4,7 @@ import { createApp } from "./app.js";
 const PORT = Number(process.env.PORT) || 8787;
 const isProd = process.env.NODE_ENV === "production";
 
-const app = createApp({ serveStatic: isProd });
+const app = await createApp({ serveStatic: isProd });
 
 app.listen(PORT, () => {
   console.log(`[blog] 服务运行于 http://localhost:${PORT}`);

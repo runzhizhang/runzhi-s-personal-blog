@@ -21,7 +21,7 @@ function figmaAssetResolver() {
 function blogApiPlugin() {
   async function attachApiMiddleware(middlewares: Connect.Server) {
     const { createApp } = await import('./server/app.js')
-    const app = createApp({ serveStatic: false })
+    const app = await createApp({ serveStatic: false })
     middlewares.use((req, res, next) => {
       if (req.url?.startsWith('/api')) {
         app(req, res, next)
