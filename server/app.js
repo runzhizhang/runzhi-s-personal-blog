@@ -52,6 +52,8 @@ export async function createApp(options = {}) {
   }
 
   const app = express();
+  /** Vercel / 反向代理后需信任 X-Forwarded-*，否则 secure Cookie 与 req.secure 可能错误 */
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "15mb" }));
 
   const authCookieOptions = {

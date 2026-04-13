@@ -11,7 +11,9 @@ export function Blog() {
 
   useEffect(() => {
     apiFetch<BlogPost[]>("/posts")
-      .then(setPosts)
+      .then((data) => {
+        setPosts(Array.isArray(data) ? data : []);
+      })
       .catch(() => toast.error("加载文章失败，请确认后端已启动"))
       .finally(() => setLoading(false));
   }, []);
